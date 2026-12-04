@@ -59,16 +59,15 @@ class OpenApiDocsTest : IntegrationTestBase() {
       }
   }
 
-  private fun getOpenApi(): OpenAPI =
-    webTestClient.get()
-      .uri("/v3/api-docs")
-      .accept(MediaType.APPLICATION_JSON)
-      .exchange()
-      .expectStatus().isOk
-      .expectBody(String::class.java)
-      .returnResult()
-      .responseBody
-      .let { Json31.mapper().readValue(it, OpenAPI::class.java) }
+  private fun getOpenApi(): OpenAPI = webTestClient.get()
+    .uri("/v3/api-docs")
+    .accept(MediaType.APPLICATION_JSON)
+    .exchange()
+    .expectStatus().isOk
+    .expectBody(String::class.java)
+    .returnResult()
+    .responseBody
+    .let { Json31.mapper().readValue(it, OpenAPI::class.java) }
 
   @Test
   fun `the open api json is valid`() {
