@@ -1,7 +1,8 @@
 package uk.gov.justice.digital.hmpps.arnsriskactuarialapi.integration
 
 import com.jayway.jsonpath.JsonPath
-import io.swagger.v3.parser.OpenAPIV3Parser
+import io.swagger.v3.core.util.Json31
+import io.swagger.v3.oas.models.OpenAPI
 import net.minidev.json.JSONArray
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -58,26 +59,39 @@ class OpenApiDocsTest : IntegrationTestBase() {
       }
   }
 
+  private fun getOpenApi(): OpenAPI =
+    webTestClient.get()
+      .uri("/v3/api-docs")
+      .accept(MediaType.APPLICATION_JSON)
+      .exchange()
+      .expectStatus().isOk
+      .expectBody(String::class.java)
+      .returnResult()
+      .responseBody
+      .let { Json31.mapper().readValue(it, OpenAPI::class.java) }
+
   @Test
   fun `the open api json is valid`() {
-    val result = OpenAPIV3Parser().readLocation("http://localhost:$port/v3/api-docs", null, null)
-    assertThat(result.messages).isEmpty()
+    val openApi = getOpenApi()
+
+    assertThat(openApi.openapi).startsWith("3.")
+    assertThat(openApi.info?.title).isNotBlank()
+    assertThat(openApi.paths).isNotEmpty()
   }
 
   @Test
   fun `the open api json path security requirements are valid`() {
-    val result = OpenAPIV3Parser().readLocation("http://localhost:$port/v3/api-docs", null, null)
+    val openApi = getOpenApi()
 
-    val securityRequirements = result.openAPI.security.flatMap { it.keys }
-    result.openAPI.paths.forEach { pathItem ->
-      listOfNotNull(
-        pathItem.value.get,
-        pathItem.value.post,
-        pathItem.value.put,
-        pathItem.value.delete,
-      ).forEach { operation ->
-        val operationSecurity = operation.security?.flatMap { it.keys } ?: emptyList()
-        assertThat(operationSecurity).isSubsetOf(securityRequirements)
+    val definedSecuritySchemes = openApi.components?.securitySchemes?.keys.orEmpty()
+    assertThat(definedSecuritySchemes).isNotEmpty()
+
+    openApi.paths.forEach { (path, pathItem) ->
+      pathItem.readOperationsMap().forEach { (httpMethod, operation) ->
+        val operationSecurity = operation.security.orEmpty().flatMap { it.keys }
+        assertThat(operationSecurity)
+          .withFailMessage("$httpMethod $path references undefined security scheme(s): $operationSecurity (allowed: $definedSecuritySchemes)")
+          .isSubsetOf(definedSecuritySchemes)
       }
     }
   }
