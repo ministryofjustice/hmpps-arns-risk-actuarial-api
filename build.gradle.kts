@@ -4,7 +4,7 @@ import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 plugins {
   id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.2"
   id("org.jetbrains.kotlinx.kover") version "0.9.11"
-  kotlin("plugin.spring") version "2.4.21"
+  kotlin("plugin.spring") version "2.5.0"
 }
 
 configurations {
@@ -44,7 +44,7 @@ dependencies {
   testImplementation(platform("org.testcontainers:testcontainers-bom:2.0.5"))
   testImplementation("org.testcontainers:testcontainers")
   constraints {
-    implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.29") {
+    implementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.30") {
       because("Fixes critical authentication bypass vulnerability CVE")
     }
   }
